@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Chat WA Web</title>
+
+<style>
+  body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    background: url('https://wallpaperaccess.com/full/5651991.jpg') center/cover no-repeat;
+    backdrop-filter: blur(5px);
+  }
+
+  /* GLASS SIDEBAR */
+  .sidebar {
+    width: 28%;
+    background: rgba(255,255,255,0.12);
+    backdrop-filter: blur(12px);
+    border-right: 1px solid rgba(255,255,255,0.25);
+    color: white;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sidebar-header {
+    padding: 15px;
+    font-size: 17px;
+    font-weight: bold;
+    border-bottom: 1px solid rgba(255,255,255,0.2);
+  }
+
+  .chat-item {
+    padding: 12px 15px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    cursor: pointer;
+    transition: 0.2s;
+  }
+
+  .chat-item:hover {
+    background: rgba(255,255,255,0.18);
+  }
+
+  /* GLASS CHAT AREA */
+  .chat-area {
+    width: 72%;
+    display: flex;
+    flex-direction: column;
+    background: rgba(255,255,255,0.10);
+    backdrop-filter: blur(10px);
+    border-left: 1px solid rgba(255,255,255,0.2);
+  }
+
+  .chat-header {
+    padding: 15px;
+    font-size: 18px;
+    color: white;
+    font-weight: bold;
+    border-bottom: 1px solid rgba(255,255,255,0.2);
+  }
+
+  #chatbox {
+    flex: 1;
+    padding: 20px;
+    overflow-y: scroll;
+  }
+
+  /* CHAT BUBBLES */
+  .bubble {
+    max-width: 60%;
+    padding: 10px 14px;
+    margin: 8px 0;
+    border-radius: 15px;
+    color: white;
+    background: rgba(255,255,255,0.2);
+    backdrop-filter: blur(8px);
+  }
+
+  .me {
+    margin-left: auto;
+    background: rgba(0,132,255,0.35);
+  }
+
+  /* INPUT AREA */
+  .input-area {
+    padding: 12px;
+    background: rgba(255,255,255,0.1);
+    backdrop-filter: blur(10px);
+    display: flex;
+    gap: 10px;
+    border-top: 1px solid rgba(255,255,255,0.2);
+  }
+
+  .input-area input {
+    flex: 1;
+    padding: 10px;
+    border-radius: 20px;
+    border: none;
+    outline: none;
+  }
+
+  .input-area button {
+    padding: 10px 14px;
+    border-radius: 20px;
+    background: #007bff;
+    border: none;
+    color: white;
+    cursor: pointer;
+  }
+
+  .extra-area {
+    padding: 10px;
+    display: flex;
+    gap: 10px;
+    background: rgba(255,255,255,0.08);
+    border-top: 1px solid rgba(255,255,255,0.2);
+  }
+
+  .extra-area button {
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: #0066ff;
+    border: none;
+    color: white;
+    cursor: pointer;
+  }
+</style>
+</head>
+
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sidebar-header">Chat Saya: <span id="meSidebar"></span></div>
+
+  <div style="padding:10px; border-bottom:1px solid rgba(255,255,255,0.2);">
+    <input id="newFriend" placeholder="Nomor HP baru" 
+      style="width:70%; padding:6px; border-radius:8px; border:none;">
+    <button onclick="addFriend()" 
+      style="padding:6px; border-radius:8px; background:#007bff; border:none; color:white;">
+      Tambah
+    </button>
+  </div>
+
+  <div class="chat-list" id="chatList"></div>
+</div>
+
+<!-- CHAT AREA -->
+<div class="chat-area">
+  <div class="chat-header" id="chatName">(Belum dipilih)</div>
+
+  <div id="chatbox"></div>
+
+  <div class="input-area">
+    <input id="msg" placeholder="Ketik pesan...">
+    <button onclick="sendText()">Kirim</button>
+  </div>
+
+  <div class="extra-area">
+    <input type="file" id="fileInput">
+    <button onclick="sendFile()">Kirim File</button>
+    <button onclick="shareLocation()">Share Lokasi</button>
+  </div>
+</div>
+
+<script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+<script>
+const API = 'http://localhost:3000';
+const socket = io(API);
+
+const myPhone = localStorage.getItem('myPhone');
+meSidebar.innerText = myPhone;
+let activeFriend = null;
+
+socket.emit("registerPhone", myPhone);
+
+/* ADD FRIEND */
+function addFriend() {
+  const f = newFriend.value.trim();
+  if (!f) return alert("Masukkan nomor!");
+
+  const div = document.createElement("div");
+  div.className = "chat-item";
+  div.innerText = f;
+  div.onclick = () => openChat(f);
+
+  chatList.appendChild(div);
+  newFriend.value = "";
+}
+
+/* OPEN CHAT */
+function openChat(friendNum) {
+  activeFriend = friendNum;
+  chatName.innerText = friendNum;
+  loadHistory();
+}
+
+/* ADD BUBBLE */
+function addBubble(text, isMe = false) {
+  const div = document.createElement("div");
+  div.className = "bubble " + (isMe ? "me" : "");
+  div.innerHTML = text;
+  chatbox.appendChild(div);
+  chatbox.scrollTop = chatbox.scrollHeight;
+}
+
+/* LOAD HISTORY */
+async function loadHistory() {
+  const r = await fetch(`${API}/chat/history?me=${myPhone}&friend=${activeFriend}`);
+  const data = await r.json();
+
+  chatbox.innerHTML = "";
+
+  data.forEach(m => {
+    const isMe = m.sender_phone === myPhone;
+
+    if (m.type === "file") {
+      addBubble(`<a href="http://localhost:3000${m.file_url}" target="_blank">📎 File</a>`, isMe);
+    } else if (m.type === "location") {
+      const loc = JSON.parse(m.content);
+      addBubble(`<a href="https://www.google.com/maps?q=${loc.lat},${loc.lon}" target="_blank">📍 Lokasi</a>`, isMe);
+    } else {
+      addBubble(m.content, isMe);
+    }
+  });
+}
+
+/* SEND TEXT */
+async function sendText() {
+  if (!activeFriend) return alert("Pilih chat dulu!");
+
+  const text = msg.value;
+  msg.value = "";
+
+  const message = {
+    sender: myPhone,
+    receiver: activeFriend,
+    type: "text",
+    content: text
+  };
+
+  socket.emit("sendMessage", message);
+
+  await fetch(API + "/chat/save", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(message)
+  });
+
+  addBubble(text, true);
+}
+
+/* SEND FILE */
+async function sendFile() {
+  if (!activeFriend) return alert("Pilih chat dulu!");
+
+  const file = fileInput.files[0];
+  if (!file) return alert("Pilih file!");
+
+  const fd = new FormData();
+  fd.append("file", file);
+
+  const upload = await fetch(API + "/chat/upload", {
+    method: "POST",
+    body: fd
+  });
+
+  const res = await upload.json();
+
+  const message = {
+    sender: myPhone,
+    receiver: activeFriend,
+    type: "file",
+    file_url: res.fileUrl
+  };
+
+  socket.emit("sendMessage", message);
+
+  await fetch(API + "/chat/save", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(message)
+  });
+
+  addBubble(`<a href="http://localhost:3000${res.fileUrl}" target="_blank">📎 File</a>`, true);
+  fileInput.value = "";
+}
+
+/* SHARE LOCATION */
+function shareLocation() {
+  if (!activeFriend) return alert("Pilih chat dulu!");
+
+  navigator.geolocation.getCurrentPosition(async (pos) => {
+    const loc = {
+      lat: pos.coords.latitude,
+      lon: pos.coords.longitude
+    };
+
+    const message = {
+      sender: myPhone,
+      receiver: activeFriend,
+      type: "location",
+      content: JSON.stringify(loc)
+    };
+
+    socket.emit("sendMessage", message);
+
+    await fetch(API + "/chat/save", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(message)
+    });
+
+    addBubble("📍 Lokasi terkirim", true);
+  });
+}
+</script>
+
+</body>
+</html>

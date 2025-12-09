@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Register</title>
+
+<style>
+  body {
+    margin: 0;
+    font-family: Arial;
+    background: url('https://wallpaperaccess.com/full/5651991.jpg') no-repeat center center/cover;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    backdrop-filter: blur(5px);
+  }
+
+  .card {
+    width: 380px;
+    background: rgba(255,255,255,0.15);
+    padding: 25px;
+    border-radius: 12px;
+    backdrop-filter: blur(10px);
+    color: white;
+  }
+
+  input {
+    width: 100%;
+    padding: 10px;
+    border-radius: 6px;
+    margin-top: 5px;
+    border: none;
+  }
+
+  button {
+    width: 100%;
+    padding: 10px;
+    margin-top: 15px;
+    background: #007bff;
+    color: white;
+    border: none;
+    border-radius: 6px;
+  }
+
+  .link {
+    margin-top: 10px;
+    text-align: center;
+  }
+
+  .link a {
+    color: #cfe8ff;
+    text-decoration: none;
+  }
+</style>
+
+</head>
+<body>
+
+<div class="card">
+  <h2>Daftar Akun</h2>
+
+  <input id="reg_phone" placeholder="Nomor HP">
+  <input id="reg_email" placeholder="Email">
+  <input id="reg_pass" type="password" placeholder="Password">
+
+  <button onclick="register()">Daftar</button>
+
+  <div class="link">
+    Sudah punya akun? <a href="index.html">Login</a>
+  </div>
+</div>
+
+<script>
+const API = 'http://localhost:3000';
+
+async function register() {
+  const phone = reg_phone.value;
+  const email = reg_email.value;
+  const password = reg_pass.value;
+
+  const res = await fetch(API + '/auth/register', {
+    method: "POST",
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ phone, email, password })
+  });
+
+  const data = await res.json();
+  alert(data.message);
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Login WA Web</title>
+
+<style>
+  body {
+    margin: 0;
+    font-family: Arial;
+    background: url('https://wallpaperaccess.com/full/5651991.jpg') no-repeat center center/cover;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    backdrop-filter: blur(5px);
+  }
+
+  .card {
+    width: 380px;
+    background: rgba(255,255,255,0.15);
+    padding: 25px;
+    border-radius: 12px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 0 25px rgba(0,0,0,0.3);
+    color: white;
+  }
+
+  h2 { text-align: center; }
+
+  label { font-weight: bold; margin-top: 10px; display: block; }
+
+  input {
+    width: 100%;
+    padding: 10px;
+    border-radius: 6px;
+    outline: none;
+    border: none;
+    margin-top: 5px;
+  }
+
+  button {
+    width: 100%;
+    padding: 10px;
+    margin-top: 15px;
+    background: #007bff;
+    border: none;
+    border-radius: 6px;
+    color: white;
+    cursor: pointer;
+  }
+
+  .link {
+    text-align: center;
+    margin-top: 10px;
+  }
+
+  .link a {
+    color: #cfe8ff;
+    text-decoration: none;
+  }
+</style>
+</head>
+
+<body>
+
+<div class="card">
+
+  <h2>Login</h2>
+
+  <label>Nomor HP</label>
+  <input id="phone" placeholder="Nomor HP">
+
+  <label>Password</label>
+  <input id="pass" type="password" placeholder="Password">
+
+  <button onclick="login()">Login</button>
+
+  <div class="link">
+    Belum punya akun? <a href="register.html">Daftar</a>
+  </div>
+
+</div>
+
+<script>
+const API = 'http://localhost:3000';
+
+async function login() {
+  const phone = document.getElementById('phone').value;
+  const password = document.getElementById('pass').value;
+
+  const res = await fetch(API + '/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ phone, password })
+  });
+
+  const data = await res.json();
+  alert(data.message);
+
+  if (res.ok) {
+    localStorage.setItem("pendingPhone", phone);
+    window.location = "otp.html";
+  }
+}
+</script>
+
+</body>
+</html>
